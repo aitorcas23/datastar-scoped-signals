@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>datastar-scoped-signals examples</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+        color: #222;
+      }
+      h1 {
+        margin-bottom: 0.25rem;
+      }
+      h2 {
+        margin: 0 0 0.25rem;
+        font-size: 1.2rem;
+      }
+      h3 {
+        margin-top: 2rem;
+      }
+      hr {
+        margin: 2rem 0;
+        border: 0;
+        border-top: 1px solid #ddd;
+      }
+      code {
+        background: #f3f3f3;
+        padding: 0 0.25em;
+        border-radius: 3px;
+      }
+      pre {
+        background: #f6f8fa;
+        border: 1px solid #e3e6ea;
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+        overflow-x: auto;
+        font-size: 0.85rem;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .demo {
+        border: 1px dashed #bbb;
+        border-radius: 6px;
+        padding: 1rem;
+        margin: 0.75rem 0;
+      }
+      .demo [data-scope] {
+        border: 1px solid #9ab;
+        border-radius: 4px;
+        padding: 0.5rem;
+        margin: 0.25rem 0;
+      }
+      .expected {
+        font-size: 0.9rem;
+        color: #555;
+      }
+      .errors {
+        background: #fff4f4;
+        border: 1px solid #e8b4b4;
+        border-radius: 6px;
+        padding: 0.5rem 1rem;
+        font-size: 0.85rem;
+        white-space: pre-wrap;
+        font-family: ui-monospace, monospace;
+      }
+      .errors:empty::before {
+        content: "No error caught yet.";
+        color: #999;
+      }
+      #unexpected-errors:empty {
+        display: none;
+      }
+      #unexpected-errors::before {
+        content: "Errors from examples that are not meant to fail:\A";
+        font-weight: bold;
+      }
+      button {
+        margin: 0.15rem 0;
+      }
+      nav ol {
+        columns: 2;
+        font-size: 0.9rem;
+      }
+    </style>
+
+    <!-- Page helper, not part of the examples: shows the Datastar errors on the page.
+       Each .errors box lists the errors whose message contains its data-expect text;
+       anything else goes to #unexpected-errors. -->
+    <script>
+      (() => {
+        const show = (err) => {
+          const message = String(err?.message ?? err);
+          const reason = message.split("\n")[0];
+          const inner = (message.match(/Scoped[A-Za-z]+/) || [])[0];
+          let line = inner && inner !== reason ? `${reason} → ${inner}` : reason;
+          try {
+            const ctx = JSON.parse(message.split("\nContext: ")[1]);
+            const el = ctx.element
+              ? `<${ctx.element.tag.toLowerCase()}${ctx.element.id ? ` id="${ctx.element.id}"` : ""}>`
+              : "";
+            const expr = ctx.expression?.rawKey
+              ? `data-${ctx.expression.rawKey}="${ctx.expression.value ?? ""}"`
+              : (ctx.expression?.value ?? "");
+            line += `  ${el} ${expr}`.trimEnd();
+          } catch {}
+          const boxes = [...document.querySelectorAll(".errors[data-expect]")].filter((box) =>
+            message.includes(box.dataset.expect),
+          );
+          if (!boxes.length) {
+            const other = document.getElementById("unexpected-errors");
+            if (other) boxes.push(other);
+          }
+          for (const box of boxes)
+            box.textContent += `${new Date().toLocaleTimeString()}  ${line}\n`;
+        };
+        addEventListener("error", (e) => show(e.error ?? e.message));
+        addEventListener("unhandledrejection", (e) => show(e.reason));
+      })();
+    </script>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "datastar": "https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.5/bundles/datastar.js"
+        }
+      }
+    </script>
+    <script type="module" src="../data-scoped-signals.js"></script>
+  </head>
+  <body>
+    <h1>datastar-scoped-signals examples</h1>
+    <p>
+      Every example below is live. The snippet under each one is its HTML, read from this page. Run
+      the Go server (<code>cd examples &amp;&amp; go run .</code>) for the examples that call the
+      server.
+    </p>
+    <pre id="unexpected-errors" class="errors"></pre>
+
+    <nav>
+      <ol>
+        <li><a href="#single-button">Counter in a single button</a></li>
+        <li><a href="#div-scope">Scope div with a button inside</a></li>
+        <li><a href="#object-signals">Signals as an object</a></li>
+        <li><a href="#nested-key">Nested signal key</a></li>
+        <li><a href="#nested-object">Nested signal key with an object</a></li>
+        <li>
+          <a href="#case-modifier"><code>__case</code> modifier</a>
+        </li>
+        <li>
+          <a href="#ifmissing-modifier"><code>__ifmissing</code> modifier</a>
+        </li>
+        <li><a href="#indicator-key">Indicator (<code>:loading</code>)</a></li>
+        <li><a href="#indicator-value">Indicator (<code>="loading"</code>)</a></li>
+        <li><a href="#bind-key">Bind (<code>:value</code>)</a></li>
+        <li><a href="#bind-value">Bind (<code>="value"</code>)</a></li>
+        <li>
+          <a href="#nested-scopes">Nested scopes with <code>@$('id')</code></a>
+        </li>
+        <li><a href="#cross-scopes">Two scopes reading each other</a></li>
+        <li><a href="#manual-edit">Manually edited signal</a></li>
+        <li><a href="#server-patch">Signal patched from the server</a></li>
+        <li>
+          <a href="#json-signals"><code>data-json-signals</code> of a scope</a>
+        </li>
+        <li><a href="#removal">Signals removed with the scope</a></li>
+        <li><a href="#err-no-id">Error: scope without id</a></li>
+        <li><a href="#err-invalid-id">Error: invalid scope id</a></li>
+        <li><a href="#err-unknown-scope">Error: unknown scope</a></li>
+        <li>
+          <a href="#err-no-scope">Error: <code>@$()</code> with no scope</a>
+        </li>
+        <li>
+          <a href="#err-wrong-arg">Error: wrong argument to <code>@$()</code></a>
+        </li>
+      </ol>
+    </nav>
+
+    <hr />
+
+    <section id="single-button">
+      <h2>Counter in a single button</h2>
+      <p>The button is the scope, defines the signal and uses it.</p>
+      <div class="demo">
+        <button
+          id="single-counter"
+          data-scope
+          data-scoped-signals:count="0"
+          data-on:click="@$().count++"
+        >
+          Count: <span data-text="@$().count"></span>
+        </button>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="div-scope">
+      <h2>Scope div with a button inside</h2>
+      <p>The div defines the scope and the signal; the button inside finds the closest scope.</p>
+      <div class="demo">
+        <div id="div-counter" data-scope data-scoped-signals:count="0">
+          <button data-on:click="@$().count++">Add 1</button>
+          <span data-text="@$().count"></span>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="object-signals">
+      <h2>Signals as an object</h2>
+      <p>Several signals at once: <code>data-scoped-signals="{...}"</code>.</p>
+      <div class="demo">
+        <div id="object-counter" data-scope data-scoped-signals="{count: 0, step: 5}">
+          <button data-on:click="@$().count += @$().step">
+            Add <span data-text="@$().step"></span>
+          </button>
+          <span data-text="@$().count"></span>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="nested-key">
+      <h2>Nested signal key</h2>
+      <p><code>data-scoped-signals:count.value="0"</code> creates <code>count.value</code>.</p>
+      <div class="demo">
+        <div id="nested-counter" data-scope data-scoped-signals:count.value="0">
+          <button data-on:click="@$().count.value++">Add 1</button>
+          <span data-text="@$().count.value"></span>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="nested-object">
+      <h2>Nested signal key with an object</h2>
+      <p>
+        <code>data-scoped-signals:count.value="{number: 0}"</code> creates
+        <code>count.value.number</code>.
+      </p>
+      <div class="demo">
+        <div id="nested-object-counter" data-scope data-scoped-signals:count.value="{number: 0}">
+          <button data-on:click="@$().count.value.number++">Add 1</button>
+          <span data-text="@$().count.value.number"></span>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="case-modifier">
+      <h2><code>__case</code> modifier</h2>
+      <p>
+        Same as <code>data-signals</code>: keys are camelCase by default, <code>__case.kebab</code>,
+        <code>__case.snake</code> and <code>__case.pascal</code> change that.
+      </p>
+      <p class="expected">
+        Expected: the signals are named <code>myCount</code>, <code>my-count</code>,
+        <code>my_count</code> and <code>MyCount</code>, all four start at 0, and all four buttons
+        count up.
+      </p>
+      <div class="demo">
+        <div
+          id="case-scope"
+          data-scope
+          data-scoped-signals:my-count="0"
+          data-scoped-signals:my-count__case.kebab="0"
+          data-scoped-signals:my-count__case.snake="0"
+          data-scoped-signals:my-count__case.pascal="0"
+        >
+          <button data-on:click="@$().myCount++">
+            camel: <span data-text="@$().myCount"></span>
+          </button>
+          <button data-on:click="@$()['my-count']++">
+            kebab: <span data-text="@$()['my-count']"></span>
+          </button>
+          <button data-on:click="@$().my_count++">
+            snake: <span data-text="@$().my_count"></span>
+          </button>
+          <button data-on:click="@$().MyCount++">
+            pascal: <span data-text="@$().MyCount"></span>
+          </button>
+          <pre data-json-signals="{include: /_scoped\.case-scope\./}"></pre>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="ifmissing-modifier">
+      <h2><code>__ifmissing</code> modifier</h2>
+      <p>
+        Same as <code>data-signals</code>: without the modifier a later definition overwrites the
+        value; with <code>__ifmissing</code> it only sets it if the signal doesn't exist yet.
+      </p>
+      <p class="expected">
+        Expected: <code>plain</code> is 100 (overwritten), <code>kept</code> is 1 (not overwritten).
+      </p>
+      <div class="demo">
+        <div id="ifmissing-scope" data-scope data-scoped-signals="{plain: 1, kept: 1}">
+          <div data-scoped-signals:plain="100"></div>
+          <div data-scoped-signals:kept__ifmissing="100"></div>
+          plain: <span data-text="@$().plain"></span>, kept: <span data-text="@$().kept"></span>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="indicator-key">
+      <h2>Indicator (<code>data-scoped-indicator:loading</code>)</h2>
+      <p>
+        The indicator is <code>true</code> while the request started by the same element is running
+        (the server waits 2 seconds).
+      </p>
+      <p class="expected">Expected: "Loading…" and a disabled button while the request runs.</p>
+      <div class="demo">
+        <div id="indicator-key-scope" data-scope>
+          <button
+            data-scoped-indicator:loading
+            data-on:click="@get('/api/slow?scope=indicator-key-scope')"
+            data-attr:disabled="@$().loading"
+          >
+            Load
+          </button>
+          <span data-text="@$().loading ? 'Loading…' : 'Idle'"></span>
+          <span data-show="@$().loadedAt">— loaded at <span data-text="@$().loadedAt"></span></span>
+        </div>
+      </div>
+      <pre data-json-signals="{include: /_scoped\.indicator-key-scope/}"></pre>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="indicator-value">
+      <h2>Indicator (<code>data-scoped-indicator="loading"</code>)</h2>
+      <p>Same as above with the signal name as the value.</p>
+      <p class="expected">Expected: "Loading…" and a disabled button while the request runs.</p>
+      <div class="demo">
+        <div id="indicator-value-scope" data-scope>
+          <button
+            data-scoped-indicator="loading"
+            data-on:click="@get('/api/slow?scope=indicator-value-scope')"
+            data-attr:disabled="@$().loading"
+          >
+            Load
+          </button>
+          <span data-text="@$().loading ? 'Loading…' : 'Idle'"></span>
+          <span data-show="@$().loadedAt">— loaded at <span data-text="@$().loadedAt"></span></span>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="bind-key">
+      <h2>Bind (<code>data-scoped-bind:value</code>)</h2>
+      <div class="demo">
+        <div id="bind-key-scope" data-scope>
+          <input data-scoped-bind:value placeholder="Type here" />
+          You typed: <span data-text="@$().value"></span>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="bind-value">
+      <h2>Bind (<code>data-scoped-bind="value"</code>)</h2>
+      <p>Same as above with the signal name as the value. The input can be its own scope too.</p>
+      <div class="demo">
+        <input id="bind-value-scope" data-scope data-scoped-bind="value" placeholder="Type here" />
+        You typed: <span data-text="@$('bind-value-scope').value"></span>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="nested-scopes">
+      <h2>Nested scopes with <code>@$('scope-id')</code></h2>
+      <p>
+        <code>@$()</code> uses the closest scope; <code>@$('outer-scope')</code> reaches the outer
+        one from inside the inner one.
+      </p>
+      <div class="demo">
+        <div id="outer-scope" data-scope data-scoped-signals:count="0">
+          Outer count: <span data-text="@$().count"></span>
+          <div id="inner-scope" data-scope data-scoped-signals:count="0">
+            Inner count: <span data-text="@$().count"></span>
+            <button data-on:click="@$().count++">Inner +1</button>
+            <button data-on:click="@$('outer-scope').count++">Outer +1</button>
+          </div>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="cross-scopes">
+      <h2>Two scopes reading each other</h2>
+      <p>Two sibling scopes, each showing and changing the other's signal.</p>
+      <p class="expected">
+        Expected: both "says" values show the other scope's count from the start, and follow the
+        buttons.
+      </p>
+      <div class="demo">
+        <div id="scope-a" data-scope data-scoped-signals:count="0">
+          A: <span data-text="@$().count"></span>, B says:
+          <span data-text="@$('scope-b').count"></span>
+          <button data-on:click="@$('scope-b').count++">B +1</button>
+        </div>
+        <div id="scope-b" data-scope data-scoped-signals:count="0">
+          B: <span data-text="@$().count"></span>, A says:
+          <span data-text="@$('scope-a').count"></span>
+          <button data-on:click="@$('scope-a').count++">A +1</button>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="manual-edit">
+      <h2>Manually edited signal</h2>
+      <p>
+        Scoped signals are global signals named
+        <code>_scoped.&lt;scope-id&gt;.&lt;signal-name&gt;</code>, so they can be changed from
+        anywhere, even outside the scope.
+      </p>
+      <div class="demo">
+        <div id="manual" data-scope data-scoped-signals:count="0">
+          Count: <span data-text="@$().count"></span>
+        </div>
+        <button data-on:click="$_scoped.manual.count++">$_scoped.manual.count++</button>
+        <button data-on:click="$_scoped.manual.count = 100">$_scoped.manual.count = 100</button>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="server-patch">
+      <h2>Signal patched from the server</h2>
+      <p>
+        The server waits 2 seconds and sends
+        <code>{"_scoped": {"server-scope": {"count": n, "patchedAt": "…"}}}</code>.
+      </p>
+      <div class="demo">
+        <div id="server-scope" data-scope data-scoped-signals="{count: 0, patchedAt: 'never'}">
+          <button
+            data-scoped-indicator:loading
+            data-on:click="@get('/api/server-patch')"
+            data-attr:disabled="@$().loading"
+          >
+            Ask the server
+          </button>
+          <span data-show="@$().loading">Waiting for the server…</span>
+          <div>
+            Server count: <span data-text="@$().count"></span> (patched at
+            <span data-text="@$().patchedAt"></span>)
+          </div>
+        </div>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="json-signals">
+      <h2><code>data-json-signals</code> of a scope</h2>
+      <p>Filter the signals of one scope with <code>{include: /_scoped\.scope-id\./}</code>.</p>
+      <div class="demo">
+        <div id="json-a" data-scope data-scoped-signals="{count: 0, name: 'A'}">
+          <button data-on:click="@$().count++">A +1</button>
+        </div>
+        <div id="json-b" data-scope data-scoped-signals="{count: 0, name: 'B'}">
+          <button data-on:click="@$().count++">B +1</button>
+        </div>
+        Only A:
+        <pre data-json-signals="{include: /_scoped\.json-a\./}"></pre>
+        Only B:
+        <pre data-json-signals="{include: /_scoped\.json-b\./}"></pre>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="removal">
+      <h2>Signals removed with the scope</h2>
+      <p>
+        Removing the scope element deletes its signals. "Restore" asks the server to patch the scope
+        back, which creates them again.
+      </p>
+      <div class="demo">
+        <div id="removable-container">
+          <div id="removable" data-scope data-scoped-signals:count="0">
+            <button data-on:click="@$().count++">
+              Count: <span data-text="@$().count"></span>
+            </button>
+          </div>
+        </div>
+        <button data-on:click="document.getElementById('removable')?.remove()">Remove scope</button>
+        <button data-on:click="@get('/api/restore-scope')">Restore scope</button>
+        Signals of <code>removable</code>:
+        <pre data-json-signals="{include: /_scoped\.removable\./}"></pre>
+      </div>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <h1>Errors</h1>
+    <p>
+      Each example below is wrong on purpose. The errors Datastar reports for it are shown under it
+      (and in the console).
+    </p>
+
+    <hr />
+
+    <section id="err-no-id">
+      <h2>Error: scope without id</h2>
+      <p class="expected">Expected: <code>ScopedScopeNeedsId</code>.</p>
+      <div class="demo">
+        <div data-scope data-scoped-signals:count="0">
+          <button data-on:click="@$().count++">Add 1</button>
+        </div>
+      </div>
+      <pre class="errors" data-expect="ScopedScopeNeedsId"></pre>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="err-invalid-id">
+      <h2>Error: invalid scope id</h2>
+      <p>Scope ids can't contain dots, because the id is part of the signal path.</p>
+      <p class="expected">Expected: <code>ScopedInvalidId</code>.</p>
+      <div class="demo">
+        <div id="bad.id" data-scope data-scoped-signals:count="0">
+          <button data-on:click="@$().count++">Add 1</button>
+        </div>
+      </div>
+      <pre class="errors" data-expect="ScopedInvalidId"></pre>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="err-unknown-scope">
+      <h2>Error: reference to a scope that doesn't exist</h2>
+      <p class="expected">Expected: <code>ScopedUnknownScope</code>.</p>
+      <div class="demo">
+        <div id="err-unknown-scope-demo" data-scope data-scoped-signals:count="0">
+          <button id="err-unknown-btn" data-on:click="@$('does-not-exist').count++">Add 1</button>
+          <span id="err-unknown-text" data-text="@$('does-not-exist').count"></span>
+        </div>
+      </div>
+      <pre class="errors" data-expect="err-unknown-"></pre>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="err-no-scope">
+      <h2>Error: <code>@$()</code> with no scope</h2>
+      <p><code>@$()</code> outside any <code>data-scope</code> has no closest scope to use.</p>
+      <p class="expected">Expected: <code>ScopedNoScope</code>.</p>
+      <div class="demo">
+        <button data-on:click="@$().count++">Add 1</button>
+        <span data-text="@$().count"></span>
+      </div>
+      <pre class="errors" data-expect="ScopedNoScope"></pre>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <hr />
+
+    <section id="err-wrong-arg">
+      <h2>Error: wrong argument to <code>@$()</code></h2>
+      <p>
+        <code>@$()</code> takes a scope id string; here it gets a number and the id of an element
+        that is not a scope.
+      </p>
+      <p class="expected">Expected: an error for each.</p>
+      <div class="demo">
+        <div id="err-wrong-arg-scope" data-scope data-scoped-signals:count="0">
+          <button id="err-wrong-arg-number" data-on:click="@$(42).count++">@$(42)</button>
+          <button id="err-wrong-arg-not-scope" data-on:click="@$('err-wrong-arg-plain').count++">
+            @$('err-wrong-arg-plain')
+          </button>
+          <span id="err-wrong-arg-plain">(not a scope)</span>
+        </div>
+      </div>
+      <pre class="errors" data-expect="err-wrong-arg-"></pre>
+      <pre><code class="snippet"></code></pre>
+    </section>
+
+    <!-- Page helper, not part of the examples: fills each snippet with the HTML
+       of its .demo. Runs before Datastar (module scripts run after parsing),
+       so the snippets show the HTML as written. -->
+    <script>
+      for (const section of document.querySelectorAll("section")) {
+        const demo = section.querySelector(".demo");
+        const code = section.querySelector("code.snippet");
+        if (!demo || !code) continue;
+        const lines = demo.innerHTML.replace(/=""/g, "").split("\n");
+        while (lines.length && !lines[0].trim()) lines.shift();
+        while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+        const indent = Math.min(
+          ...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length),
+        );
+        code.textContent = lines.map((l) => l.slice(indent)).join("\n");
+      }
+    </script>
+  </body>
+</html>
