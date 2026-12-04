@@ -1,6 +1,6 @@
 {
   "name": "datastar-scoped-signals",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Scoped signals for datastar",
   "jsDelivr": "dist/datastar-scoped-signals.min.js",
   "unpkg": "dist/datastar-scoped-signals.min.js",
