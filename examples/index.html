@@ -278,22 +278,26 @@
         <div
           id="case-scope"
           data-scope
-          data-scoped-signals:my-count="0"
-          data-scoped-signals:my-count__case.kebab="0"
-          data-scoped-signals:my-count__case.snake="0"
-          data-scoped-signals:my-count__case.pascal="0"
+          data-scoped-signals:default-count="0"
+          data-scoped-signals:camel-count__case.camel="0"
+          data-scoped-signals:kebab-count__case.kebab="0"
+          data-scoped-signals:snake-count__case.snake="0"
+          data-scoped-signals:pascal-count__case.pascal="0"
         >
-          <button data-on:click="@$().myCount++">
-            camel: <span data-text="@$().myCount"></span>
+          <button data-on:click="@$().defaultCount++">
+            camel: <span data-text="@$().defaultCount"></span>
           </button>
-          <button data-on:click="@$()['my-count']++">
-            kebab: <span data-text="@$()['my-count']"></span>
+          <button data-on:click="@$().camelCount++">
+            camel: <span data-text="@$().camelCount"></span>
           </button>
-          <button data-on:click="@$().my_count++">
-            snake: <span data-text="@$().my_count"></span>
+          <button data-on:click="@$()['kebab-count']++">
+            kebab: <span data-text="@$()['kebab-count']"></span>
           </button>
-          <button data-on:click="@$().MyCount++">
-            pascal: <span data-text="@$().MyCount"></span>
+          <button data-on:click="@$().snake_count++">
+            snake: <span data-text="@$().snake_count"></span>
+          </button>
+          <button data-on:click="@$().PascalCount++">
+            pascal: <span data-text="@$().PascalCount"></span>
           </button>
           <pre data-json-signals="{include: /_scoped\.case-scope\./}"></pre>
         </div>
@@ -454,7 +458,6 @@
           Count: <span data-text="@$().count"></span>
         </div>
         <button data-on:click="$_scoped.manual.count++">$_scoped.manual.count++</button>
-        <button data-on:click="$_scoped.manual.count = 100">$_scoped.manual.count = 100</button>
       </div>
       <pre><code class="snippet"></code></pre>
     </section>
@@ -490,7 +493,7 @@
 
     <section id="json-signals">
       <h2><code>data-json-signals</code> of a scope</h2>
-      <p>Filter the signals of one scope with <code>{include: /_scoped\.scope-id\./}</code>.</p>
+      <p>Filter the signals of one scope with <code>{include: /_scoped\.scope-id/}</code>.</p>
       <div class="demo">
         <div id="json-a" data-scope data-scoped-signals="{count: 0, name: 'A'}">
           <button data-on:click="@$().count++">A +1</button>
@@ -499,9 +502,9 @@
           <button data-on:click="@$().count++">B +1</button>
         </div>
         Only A:
-        <pre data-json-signals="{include: /_scoped\.json-a\./}"></pre>
+        <pre data-json-signals="{include: /_scoped\.json-a/}"></pre>
         Only B:
-        <pre data-json-signals="{include: /_scoped\.json-b\./}"></pre>
+        <pre data-json-signals="{include: /_scoped\.json-b/}"></pre>
       </div>
       <pre><code class="snippet"></code></pre>
     </section>
@@ -593,28 +596,6 @@
         <span data-text="@$().count"></span>
       </div>
       <pre class="errors" data-expect="ScopedNoScope"></pre>
-      <pre><code class="snippet"></code></pre>
-    </section>
-
-    <hr />
-
-    <section id="err-wrong-arg">
-      <h2>Error: wrong argument to <code>@$()</code></h2>
-      <p>
-        <code>@$()</code> takes a scope id string; here it gets a number and the id of an element
-        that is not a scope.
-      </p>
-      <p class="expected">Expected: an error for each.</p>
-      <div class="demo">
-        <div id="err-wrong-arg-scope" data-scope data-scoped-signals:count="0">
-          <button id="err-wrong-arg-number" data-on:click="@$(42).count++">@$(42)</button>
-          <button id="err-wrong-arg-not-scope" data-on:click="@$('err-wrong-arg-plain').count++">
-            @$('err-wrong-arg-plain')
-          </button>
-          <span id="err-wrong-arg-plain">(not a scope)</span>
-        </div>
-      </div>
-      <pre class="errors" data-expect="err-wrong-arg-"></pre>
       <pre><code class="snippet"></code></pre>
     </section>
 

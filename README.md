@@ -34,6 +34,16 @@ Create a scope with `data-scope`.
 Create signals with `data-scoped-signals`, `data-scoped-indicator` or `data-scoped-bind`.
 Use the signal with `@$()`.
 
+Here is a brief table of the plugin features:
+
+| Feature | Usage | Description |
+| ------- | ----- | ----------- |
+| `data-scope` | `<div id="scope-id" data-scope>` |  Define a scope (required for evertything else to work). Scoped elements must have an `id`. |
+| `data-scoped-signals` | `<div data-scoped-signals:foo="0">` (same as `data-signals`) |  Define a scoped signal |
+| `data-scoped-indicator` | `<div data-scoped-indicator:foo data-init="@get('/endpoint')">` (same as `data-indicator`) |  Define a scoped indicator signal |
+| `data-scoped-bind` | `<input data-scoped-bind:foo />` (same as `data-bind`) |  Define a scoped bind signal |
+| `@$()` | Closest scope `@$().foo` or specific scope `@$('scope-id').foo` |  Access a scoped signal |
+
 ### Attributes
 
 - **data-scope**
@@ -88,7 +98,7 @@ Must be inside a `data-scope`.
 
 ### Action
 
-- **$**
+- **@$()**
 Read the current scope.
 The action is called `$` to be as close as possible to accessing a regular signal.
 ```html
@@ -115,7 +125,6 @@ Signal can also be accessed with bracket. `[]`.
 ```
 
 `$` can also reference signals from specific scopes.
-You don't need to be nested inside a scope to be able to reference it.
 ```html
 <div
     id="outer-scope"
@@ -129,18 +138,7 @@ You don't need to be nested inside a scope to be able to reference it.
 </div>
 ```
 
-## Errors
-
-| Error | Cause |
-| ----- | ----- |
-| `ScopedScopeNeedsId` | <!-- … --> |
-| `ScopedInvalidId` | |
-| `ScopedUnknownScope` | |
-| `ScopedNoScope` | |
-| `ScopedInvalidName` | |
-<!-- | `ScopedSignalsExpectedObject` | | -->
-
-## Advanced usage
+### Advanced usage
 
 **data-scoped-signals** signals are still global signals under the hood.
 They are prefixed with the scope element name to make then unique.
@@ -151,7 +149,7 @@ _scoped.<scope-id>.<signal-name>
 ```
 
 This means that scoped signals can also be **edited manually**:
-```
+```javascript
 $_scoped.<scope-id>.<signal-name> = 'new value'
 ```
 
@@ -161,32 +159,27 @@ event: datastar-patch-signals
 data: signals { "_scoped": { "<scope-id>": { "<signal-name>": "new value" } } }
 ```
 
-Signals can also be accessed with brackets
-```
-@$()['signal']
-```
-
 It is also possible to get the `data-json-signals` of a given scope:
-```
-<pre data-json-signals="{include: /_scoped\.<scope-id>}"
+```html
+<pre data-json-signals="{include: /_scoped\.<scope-id>/}>"
 ```
 
 Signals are removed when the scope element is deleted.
 
+## Errors
+
+| Error | Cause |
+| ----- | ----- |
+| `ScopedScopeNeedsId` | Thrown when a element with `data-scope` doesn't have an `id` |
+| `ScopedInvalidId` | Thrown when a scopes `id` is invalid (e.g. `id="invalid.id"`) |
+| `ScopedUnknownScope` | Thrown when the provided `@$('<scope-id>')` isn't found |
+| `ScopedNoScope` | Thrown when `@$()` is called without being in a scope |
+
 ## Examples
 
-Check the examples folder to see this plugin in action.
+Check the [examples](./examples/) folder to see this plugin in action.
 
-## Plugin recap
-
-| Feature | Usage | Description |
-| ------- | ----- | ----------- |
-| `data-scope` | `<div id="scope-id" data-scope>` |  Define a scope (required for evertything else to work). Scoped element must have an `id`. |
-| `data-scoped-signals` | (same as `data-signals`) `<div data-scoped-signals:foo="0">` |  Define a scoped signal |
-| `data-scoped-indicator` | (same as `data-indicator`) `<div data-scoped-indicator:foo data-init="@get('/endpoint')">` |  Define a scoped indicator signal |
-| `data-scoped-bind` | (same as `data-bind`) `<input data-scoped-bind:foo />` |  Define a scoped bind signal |
-| `@$` | Closest scope `@$().foo` or specific scope `@$('scope-id').foo` |  Access a scoped signal |
-
-## License
-
-MIT © aitorcas23
+The example folder is a small go project.
+Execute `go run .` in the examples folder.
+This should start a web server in `localhost:8080`.
+The examples page is served in the root path `http://localhost:8080/`.

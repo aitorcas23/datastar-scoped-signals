@@ -1,0 +1,21 @@
+{
+  "name": "datastar-scoped-signals",
+  "version": "0.1.0",
+  "description": "Scoped signals for datastar",
+  "jsDelivr": "dist/datastar-scoped-signals.min.js",
+  "unpkg": "dist/datastar-scoped-signals.min.js",
+  "files": ["dist"],
+  "keywords": [],
+  "author": "aitorcas23",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aitorcas23/datastar-scoped-signals"
+  },
+  "scripts": {
+    "build": "node scripts/build.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
