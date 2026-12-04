@@ -10,12 +10,15 @@ Datastar and this plugin must share **one** Datastar instance, so load both thro
 <script type="importmap">
   {
     "imports": {
-      "datastar": "https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.5/bundles/datastar.js" // or host the file yourself
+      "datastar": "https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.5/bundles/datastar.js"
     }
   }
 </script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/OWNER/REPO@v0.1.0/datastar-plugin-name.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/aitorcas23/datastar-scoped-signals@v0.1.1/datastar-scoped-signals.min.js"></script>
 ```
+
+Or self host the files.
+Find the latest file in the [releases](https://github.com/aitorcas23/datastar-scoped-signals/releases) page.
 
 ## Usage
 
